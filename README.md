@@ -1,6 +1,6 @@
 # Celebes Hunian
 
-Web CRUD dan prediksi harga rumah untuk tugas Database Technology. Satu sheet Excel data perumahan dinormalisasi dari UNF sampai 3NF menjadi 8 tabel.
+Web CRUD dan prediksi harga rumah. Satu sheet Excel data perumahan dinormalisasi dari UNF sampai 3NF menjadi 8 tabel.
 
 Live: https://tugasdatbaseutomo.vercel.app (perlu daftar akun, dibatasi 20 pengguna)
 
