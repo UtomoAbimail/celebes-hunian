@@ -1,0 +1,46 @@
+/* Halaman form (/t/<key>/new, /t/<key>/edit) dan kredit foto (/kredit).
+   Semua selector diawali .fm (form) atau .kr (kredit) supaya tidak mengenai halaman lain. */
+
+/* ---------- Form ---------- */
+.fm .field { min-width: 0; }
+
+.fm-kv { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.fm-kv dd { overflow-wrap: anywhere; }
+
+/* Baris terkait: ID, nama, link Ubah */
+.fm-rows { list-style: none; margin: 18px 0 0; padding: 0; }
+.fm-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 48px; border-top: 1px solid var(--line); }
+.fm-label { overflow-wrap: anywhere; padding: 8px 0; }
+.fm-all { width: 100%; margin-top: 14px; }
+.fm .empty { margin-top: 18px; min-height: 96px; border-radius: var(--radius-sm); font-size: 14px; }
+
+/* Hapus: link "#hapus" dari halaman CRUD menyorot kartu ini */
+.fm-danger { scroll-margin-top: 96px; }
+.fm-danger .notice { margin: 0 0 14px; }
+.fm-warn { margin-bottom: 14px; color: var(--mute); }
+.fm-danger:target { border-color: var(--negative); background: var(--neg-soft); outline: 2px solid var(--negative); outline-offset: 3px; }
+.fm-danger:target .btn.danger:not([disabled]) { background: var(--negative); color: #fff; }
+
+/* ---------- Kredit foto ---------- */
+.kr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--gap); }
+.kr-card { display: flex; flex-direction: column; padding: 10px 10px 16px; }
+.kr-photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-sm); background: var(--chip); }
+.kr-body { display: flex; flex-direction: column; flex: 1; padding: 16px 12px 0; }
+.kr-body h2 { font-size: 17px; line-height: 23px; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.kr-by { margin-top: 4px; color: var(--mute); font-size: 13px; overflow-wrap: anywhere; }
+.kr-body .kv { margin-top: auto; padding-top: 16px; }
+.kr-body .kv dd { overflow-wrap: anywhere; }
+
+@media (hover: hover) {
+  .kr-body h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+  .fm-danger:target .btn.danger:not([disabled]):hover { background: #a51823; }
+}
+
+@media (max-width: 719px) {
+  .fm .form-foot .note { flex-basis: 100%; }
+  .fm .form-foot .btn { flex: 1; }
+  .fm .title-row .actions .btn { width: 100%; }
+  .kr-body h2 a { display: inline-flex; align-items: center; min-height: 44px; }
+  .kr-body .kv dt, .kr-body .kv dd { padding: 0; }
+  .kr-body .kv dt { display: flex; align-items: center; }
+}

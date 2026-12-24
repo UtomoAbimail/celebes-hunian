@@ -1,0 +1,63 @@
+/* Halaman daftar tabel (/t/<key>). Semua selektor berada di bawah .list-page atau kelas milik halaman ini. */
+
+.list-page .title-row .tabs { margin-bottom: 0; }
+
+/* ---------- Filter: satu baris kontrol pil ---------- */
+.list-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--gap); }
+.list-filter .seg { display: flex; align-items: center; min-height: 44px; border-radius: var(--pill); background: var(--white); box-shadow: var(--shadow); }
+.list-filter .seg-part { display: flex; align-items: center; min-width: 0; }
+.list-filter label { margin: 0; padding-left: 18px; white-space: nowrap; color: var(--mute); }
+.list-filter input, .list-filter select { width: 150px; height: 44px; padding: 0 14px 0 10px; border: 0; border-radius: var(--pill);
+  background: transparent; box-shadow: none; font-size: 14px; font-weight: 500; }
+.list-filter select { width: 190px; }
+.list-filter input:focus, .list-filter select:focus { outline-offset: -2px; }
+.list-filter .seg-mid { align-self: stretch; display: flex; align-items: center; margin: 4px 0; padding: 0 14px; border-radius: var(--pill);
+  background: var(--raised); color: var(--mute); }
+.list-filter .link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.list-note { margin-bottom: var(--gap); color: var(--mute); }
+
+/* ---------- Kartu ringkasan ---------- */
+.list-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.list-page .stat-rows { display: grid; gap: 14px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.list-page .stat-rows.flush { margin-top: 0; padding-top: 0; border-top: 0; }
+.list-page dl.stat-rows { gap: 0; }
+.list-page .share { margin-left: 6px; font-weight: 400; color: var(--mute); }
+
+/* Kartu gradasi */
+.list-insight { display: flex; flex-direction: column; }
+.list-insight .insight-lead { margin-top: 14px; font-size: 17px; line-height: 24px; font-weight: 500; max-width: 30ch; }
+.list-insight .insight-meter { margin: auto 0 12px; }
+.list-insight .insight-lead + .insight-meter { margin-top: 20px; }
+
+/* ---------- Tabel ---------- */
+.list-page td.key.name { text-align: left; }
+.list-page table.responsive td.key.name { text-align: left; }
+.gap-tag.up::before { content: "▲"; margin-right: 6px; font-size: 9px; color: var(--green); }
+.gap-tag.down::before { content: "▼"; margin-right: 6px; font-size: 9px; color: var(--pink); }
+
+/* ---------- Rail rincian ---------- */
+@media (min-width: 1280px) {
+  .list-rail { position: sticky; top: 88px; max-height: calc(100dvh - 104px); overflow-y: auto; }
+}
+
+@media (max-width: 1023px) {
+  .list-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .list-stats > :last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 719px) {
+  .list-stats { grid-template-columns: minmax(0, 1fr); }
+  .list-page table.id-first tr { grid-template-columns: auto minmax(0, 1fr); }
+  .list-filter .seg { flex: 1 1 100%; }
+  .list-filter .seg-range { flex-direction: column; align-items: stretch; border-radius: var(--radius); }
+  .list-filter .seg-part + .seg-part { border-top: 1px solid var(--line); }
+  .list-filter .seg-mid { margin: 0; padding: 0 0 0 18px; background: none; }
+  .list-filter input, .list-filter select { flex: 1; width: auto; min-width: 0; }
+  .list-filter .btn { flex: 1; }
+  .list-page table.responsive td.ident a { display: inline-block; padding: 11px 0; }
+}
+
+/* Laptop kecil: tabel lebar (Housing) dirapatkan supaya kolom "Ubah" tidak terpotong */
+@media (min-width: 720px) and (max-width: 1099px) {
+  .list-page th, .list-page td { padding-left: 8px; padding-right: 8px; }
+}

@@ -1,0 +1,106 @@
+/* Halaman /crud, /perubahan, /anomali. Awalan: cr- (CRUD + perubahan), an- (anomali). */
+
+/* ---------- /crud: empat operasi + kartu ringkasan ---------- */
+.cr-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); margin-bottom: 36px; }
+.cr-op { grid-column: span 4; display: flex; flex-direction: column; min-height: 216px; }
+.cr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 44px; }
+.cr-head h2, .cr-head h3 { font-size: 20px; line-height: 26px; letter-spacing: -.02em; }
+.cr-figure { margin: 14px 0 16px; }
+.cr-how { color: var(--mute); font-size: 14px; line-height: 21px; }
+.cr-example { margin-top: auto; padding-top: 14px; font-size: 14px; line-height: 21px; font-weight: 500; }
+.cr-example::before { content: ""; display: block; margin-bottom: 14px; border-top: 1px solid var(--line); }
+.cr-op .cr-how { margin-bottom: 14px; }
+
+/* Kartu gradasi: jumlah semua baris */
+.cr-sum { grid-column: 9 / -1; grid-row: 1 / span 2; display: flex; flex-direction: column; min-height: 300px; }
+.cr-sum .big { margin-top: auto; padding-top: 32px; font-size: clamp(56px, 2.6rem + 2.4vw, 84px); }
+.cr-sum h2 { margin-top: 12px; font-size: 20px; line-height: 26px; }
+.cr-sum-note { margin-top: 6px; font-size: 14px; line-height: 21px; }
+.cr-bars { display: grid; gap: 14px; margin-top: 22px; }
+.cr-bar-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 14px; }
+.cr-bar-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---------- /crud: delapan kartu tabel ---------- */
+.cr-group { display: flex; align-items: baseline; gap: 10px; margin: 28px 0 12px; font-size: 16px; line-height: 22px; letter-spacing: -.01em; }
+.cr-group span { font-size: 13px; font-weight: 400; color: var(--mute); font-variant-numeric: tabular-nums; }
+.cr-tables { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.cr-table { display: flex; flex-direction: column; }
+.cr-share { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cr-count { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 16px; color: var(--mute); font-size: 14px; }
+.cr-count .big { color: var(--ink); }
+.cr-actions { display: flex; gap: 8px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.cr-actions .btn { flex: 1; }
+
+/* ---------- /perubahan ---------- */
+.cr-log { align-items: start; }
+.cr-summary .cr-count { margin-bottom: 20px; }
+.cr-change-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.cr-change-head h2 { font-size: 20px; }
+.cr-change-head .link-btn { margin-left: auto; font-size: 14px; }
+.cr-time { font: 13px/1 var(--mono); color: var(--mute); }
+.cr-change.insert .cr-badge { background: var(--green-soft); color: #0d5c2a; }
+.cr-change.update .cr-badge { background: var(--blue-soft); color: #1c3f9e; }
+.cr-change.delete .cr-badge { background: var(--pink-soft); color: #a3134f; }
+.cr-change th, .cr-change td { padding-left: 12px; padding-right: 12px; }
+.cr-change td { overflow-wrap: anywhere; }
+.cr-change td.id { white-space: nowrap; overflow-wrap: normal; }
+.cr-change tr.changed td { background: var(--amber-soft); font-weight: 500; }
+.cr-change tr.changed td.id { color: var(--ink); }
+
+/* ---------- /anomali ---------- */
+.an-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
+.an-grid > * { grid-column: 1 / -1; }
+.an-grid > .an-after.has-stat { grid-column: span 8; }
+.an-grid > .an-stat { grid-column: span 4; }
+.an-lead { margin: -8px 0 18px; color: var(--mute); max-width: 75ch; }
+.an-lead b { color: var(--ink); font-weight: 500; }
+.an-grid th, .an-grid td { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+.an-grid td.hl { background: var(--amber-soft); font-weight: 500; }
+.an-grid td.null { background: var(--pink-soft); color: #a3134f; font-family: var(--mono); font-size: 13px; }
+.an-grid tr.gone td { background: var(--pink-soft); color: var(--mute); text-decoration: line-through; }
+.an-verdict { display: flex; gap: 6px 12px; align-items: baseline; margin-top: 18px; padding: 14px 18px; border-radius: var(--radius-sm); }
+.an-verdict.bad { background: var(--pink-soft); }
+.an-verdict.good { background: var(--green-soft); }
+.an-tag { flex: none; font: 500 12px/1.6 var(--mono); letter-spacing: .04em; }
+.an-verdict.bad .an-tag { color: #a3134f; }
+.an-verdict.good .an-tag { color: #0d5c2a; }
+.an-lost { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.an-lost > a, .an-lost > span { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 1px solid var(--line); border-radius: var(--pill);
+  background: var(--white); font-size: 14px; }
+.an-lost b { font-weight: 500; }
+.an-figure-note { margin: 10px 0 22px; color: var(--mute); font-size: 14px; }
+
+/* ---------- Hover: hanya warna ---------- */
+@media (hover: hover) {
+  .cr-op:hover { background: var(--white); }
+  .cr-op:hover .icon-btn { border-color: var(--ink); }
+  .an-lost a:hover { border-color: var(--ink); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-op, .an-lost a { transition: background-color .2s var(--ease), border-color .2s var(--ease); }
+}
+
+/* ---------- Layar lebar: ringkasan perubahan di kolom kanan ---------- */
+@media (min-width: 1280px) {
+  .cr-log > .cr-summary { grid-column: 2; grid-row: 1; position: sticky; top: 88px; }
+  .cr-log > .cr-changes { grid-column: 1; grid-row: 1; }
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1279px) {
+  .cr-op { grid-column: span 6; }
+  .cr-sum { grid-column: 1 / -1; grid-row: auto; min-height: 0; }
+  .cr-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .an-grid > .an-after.has-stat, .an-grid > .an-stat { grid-column: 1 / -1; }
+}
+
+/* ---------- HP ---------- */
+@media (max-width: 719px) {
+  .cr-op { grid-column: 1 / -1; min-height: 0; }
+  .cr-tables { grid-template-columns: minmax(0, 1fr); }
+  .cr-title-actions .btn { flex: 1; }
+  .cr-change-head .link-btn { margin-left: 0; width: 100%; }
+  .an-verdict { flex-direction: column; }
+  .an-lost > a, .an-lost > span { min-height: 44px; }
+  .an-head-btn { width: 100%; }
+}

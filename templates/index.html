@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}CRUD{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/crud.css') }}">{% endblock %}
+{% block content %}
+{% set groups = [('Lokasi', ['province', 'city', 'district', 'village'], ''),
+                 ('Pengembang & properti', ['association', 'developer', 'housing', 'unittype'], 'blue')] %}
+{% set total = counts.values() | sum %}
+
+<div class="title-row">
+  <div>
+    <p class="eyebrow">Create · Read · Update · Delete</p>
+    <h1>CRUD <span class="soft">8 tabel 3NF</span></h1>
+  </div>
+  <div class="actions cr-title-actions"><a class="btn white" href="{{ url_for('anomalies') }}">Lihat anomali</a>
+    <a class="btn primary" href="{{ url_for('changes') }}">Lihat perubahan{% if changes_count %} ({{ changes_count }}){% endif %}</a></div>
+</div>
+
+<section class="cr-bento" aria-label="Empat operasi CRUD">
+  {# Setiap kartu langsung membuka satu contoh, supaya demo presentasi cepat: C → R → U → D #}
+  {# Delete selalu menuju baris yang bisa dihapus (tidak punya data turunan), langsung ke bagian Hapus #}
+  {% set delete_href = url_for('edit_row', key=delete_target[0], **delete_target[1]) ~ '#hapus' if delete_target
+                       else url_for('list_rows', key='developer') %}
+  {% for letter, name, sql, how, example, href in [
+      ('C', 'Create', 'INSERT', 'Tombol “Tambah” di setiap tabel',
+       (demo.DeveloperID ~ ' sudah ada di database. Hapus dulu lewat kartu Delete, lalu coba lagi') if demo_exists
+         else ('Tambah developer “' ~ demo.DeveloperName ~ '” (belum punya proyek)'),
+       url_for('list_rows', key='developer') if demo_exists else url_for('create_row', key='developer', **demo)),
+      ('R', 'Read', 'SELECT', 'Tombol “Lihat”, plus filter provinsi & harga',
+       'Unit subsidi di Sulawesi Tenggara', url_for('list_rows', key='unittype', province='PRV01', subsidy='Subsidi')),
+      ('U', 'Update', 'UPDATE', '“Ubah” di setiap baris tabel',
+       'Ubah harga HSG02-A (cukup di satu baris)', url_for('edit_row', key='unittype', HousingID='HSG02', TypeCode='A')),
+      ('D', 'Delete', 'DELETE', '“Hapus” di halaman ubah; FK menjaga data induk',
+       ('Hapus ' ~ delete_target[2]) if delete_target else 'Tidak ada baris yang bisa dihapus', delete_href)] %}
+    <a class="panel cr-op" href="{{ href }}">
+      <div class="cr-head"><h2>{{ name }}</h2><span class="icon-btn" aria-hidden="true">↗</span></div>
+      <div class="figure cr-figure"><span class="big" aria-hidden="true">{{ letter }}</span><span class="delta code">{{ sql }}</span></div>
+      <p class="cr-how">{{ how }}</p>
+      <p class="cr-example">Contoh: {{ example }}</p>
+    </a>
+  {% endfor %}
+
+  <div class="panel insight cr-sum">
+    <span class="insight-tag">Isi database</span>
+    <p class="big">{{ total | dots }}</p>
+    <h2>Baris di {{ counts | length }} tabel</h2>
+    <p class="cr-sum-note">{% if changes_count %}{{ changes_count }} perubahan dicatat di sesi ini.{% else %}Belum ada perubahan di sesi ini.{% endif %}</p>
+    <div class="cr-bars">
+      {% for group, keys, _ in groups %}
+        {% set ns = namespace(n=0) %}
+        {% for key in keys %}{% set ns.n = ns.n + counts[key] %}{% endfor %}
+        <div>
+          <div class="cr-bar-row"><span>{{ group }}</span><b>{{ ns.n | dots }}</b></div>
+          <div class="insight-bar" aria-hidden="true" style="--v: {{ '%.1f' | format(ns.n / total * 100 if total else 0) }}%"><i></i></div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% for group, keys, colour in groups %}
+  {% set ns = namespace(n=0) %}
+  {% for key in keys %}{% set ns.n = ns.n + counts[key] %}{% endfor %}
+  <h2 class="cr-group">{{ group }} <span>{{ ns.n | dots }} baris</span></h2>
+  <section class="cr-tables" aria-label="{{ group }}">
+    {% for key in keys %}
+      {% set share = counts[key] / total * 100 if total else 0 %}
+      <article class="panel cr-table">
+        <div class="cr-head"><h3>{{ tables[key].name }}</h3>
+          <span class="cr-share">{{ ('%.1f' | format(share)) | replace('.', ',') }}% dari semua baris</span></div>
+        <p class="cr-count"><span class="big">{{ counts[key] | dots }}</span> baris</p>
+        <div class="meter {{ colour }}" style="--v: {{ '%.1f' | format(share) }}%" aria-hidden="true"><i></i></div>
+        <div class="cr-actions">
+          <a class="btn" href="{{ url_for('list_rows', key=key) }}">Lihat</a>
+          <a class="btn white" href="{{ url_for('create_row', key=key) }}">Tambah</a>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% endfor %}
+{% endblock %}

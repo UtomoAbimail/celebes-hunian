@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ubah' if editing else 'Tambah' }} {{ cfg.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/form.css') }}">{% endblock %}
+{% block content %}
+{% set n_cols = cfg.fields | length %}
+{% set count = namespace(req=0) %}
+{% for col, label, kind in cfg.fields %}{% if is_required(cfg, col) %}{% set count.req = count.req + 1 %}{% endif %}{% endfor %}
+<div class="fm">
+<div class="title-row">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('list_rows', key=key) }}">{{ cfg.name }}</a></p>
+    <h1>{% if editing %}Ubah <span class="soft">{{ row[cfg.pk[0]] }}{% if cfg.pk | length > 1 %}-{{ row[cfg.pk[1]] }}{% endif %}</span>{% else %}Tambah <span class="soft">{{ cfg.name }}</span>{% endif %}</h1>
+  </div>
+  <div class="actions">
+    <a class="btn white" href="{{ url_for('list_rows', key=key) }}">Kembali ke daftar</a>
+  </div>
+</div>
+
+<div class="with-rail">
+  <form class="panel" method="post" id="row-form">
+    <div class="panel-head">
+      <h2>Data {{ cfg.name }}</h2>
+      <span class="pill code">{{ 'UPDATE' if editing else 'INSERT' }}</span>
+    </div>
+    <div class="form-grid">
+      {% for col, label, kind in cfg.fields %}
+        {% set value = row.get(col) if row else none %}
+        {% set locked = editing and col in cfg.pk %}
+        {% set req = is_required(cfg, col) %}
+        {% set first = loop.first and not editing %}
+        <div class="field">
+          <label for="{{ col }}">{{ label }}{% if req %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+          {% if col in opts and not locked %}
+            <select id="{{ col }}" {% if first %}autofocus{% endif %} name="{{ col }}" {% if req %}required{% endif %}>
+              <option value="">Pilih {{ cfg.fk[col][0] }}</option>
+              {% for id, name in opts[col] %}
+                <option value="{{ id }}" {% if value == id %}selected{% endif %}>{{ name }} ({{ id }})</option>
+              {% endfor %}
+            </select>
+          {% elif kind == 'subsidy' %}
+            <select id="{{ col }}" name="{{ col }}">
+              <option value="">—</option>
+              {% for s in ('Subsidi', 'Komersil') %}<option {% if value == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+            </select>
+          {% elif kind == 'int' %}
+            <input id="{{ col }}" name="{{ col }}" type="number" step="1" min="0" inputmode="numeric" value="{{ value if value is not none }}" {% if req %}required{% endif %}>
+          {% elif kind == 'decimal' %}
+            <input id="{{ col }}" name="{{ col }}" type="number" step="any" inputmode="decimal" value="{{ value if value is not none }}" {% if req %}required{% endif %}>
+          {% else %}
+            <input id="{{ col }}" {% if first %}autofocus{% endif %} name="{{ col }}" type="text" value="{{ value if value is not none }}"
+                   {% if maxlen(col) %}maxlength="{{ maxlen(col) }}"{% endif %}
+                   {% if locked %}readonly aria-describedby="{{ col }}-hint"{% endif %} {% if req %}required{% endif %}>
+            {% if locked %}<p class="hint" id="{{ col }}-hint">Primary key tidak bisa diubah.</p>
+            {% elif maxlen(col) %}<p class="hint">Maks. {{ maxlen(col) }} karakter</p>{% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="form-foot">
+      <span class="note"><span class="req">*</span> wajib diisi</span>
+      <a class="btn" href="{{ url_for('list_rows', key=key) }}">Batal</a>
+      <button class="btn primary" type="submit">{{ 'Simpan perubahan' if editing else 'Simpan ' ~ cfg.name }}</button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="panel" aria-labelledby="fm-about">
+      <div class="panel-head">
+        <h2 id="fm-about">Tentang tabel {{ cfg.name }}</h2>
+      </div>
+      <p class="figure"><span class="big">{{ n_cols }}</span><span class="unit">kolom</span></p>
+      <div class="meters">
+        {% for name, n, tone in (('Wajib diisi', count.req, ''), ('Primary key', cfg.pk | length, 'blue'), ('Foreign key', cfg.fk | length, 'pink')) %}
+          <div>
+            <div class="meter-row"><span class="lbl">{{ name }}</span><span class="val">{{ n }} dari {{ n_cols }}</span></div>
+            <div class="meter {{ tone }}" style="--v: {{ (n / n_cols * 100) | round(1) }}%" aria-hidden="true"><i></i></div>
+          </div>
+        {% endfor %}
+      </div>
+      <dl class="kv fm-kv">
+        <dt>Primary key</dt><dd class="text">{{ cfg.pk | join(' + ') }}</dd>
+        <dt>Foreign key</dt>
+        <dd class="text">{% for col, ref in cfg.fk.items() %}{{ col }} → {{ ref[0] }}{% if not loop.last %}<br>{% endif %}{% else %}<span class="dash">—</span>{% endfor %}</dd>
+        {% if editing %}
+          <dt>Dipakai oleh</dt>
+          <dd class="text">{% for name, n in used_by %}{{ n }} baris {{ name }}{% if not loop.last %}<br>{% endif %}{% else %}Tidak ada{% endfor %}</dd>
+        {% endif %}
+      </dl>
+    </section>
+
+    {% for title, rkey, rrows, total in related %}
+      <section class="panel" aria-label="{{ title }}">
+        <div class="panel-head">
+          <h2>{{ title }}</h2>
+        </div>
+        <p class="figure"><span class="big">{{ total }}</span><span class="unit">baris{% if total > rrows | length %}, tampil {{ rrows | length }}{% endif %}</span></p>
+        {% if rrows %}
+          <ul class="fm-rows">
+            {% for r in rrows %}
+              <li><span class="id">{% for c in tables[rkey].pk %}{{ r[c] }}{% if not loop.last %}-{% endif %}{% endfor %}</span>
+                  <span class="fm-label">{{ r.label if r.label is not none else '—' }}</span>
+                  <a class="link-btn" href="{{ url_for('edit_row', key=rkey, **pk_args(tables[rkey], r)) }}">Ubah</a></li>
+            {% endfor %}
+          </ul>
+          {% if total > rrows | length %}
+            <a class="btn fm-all" href="{{ url_for('list_rows', key=rkey) }}">Lihat semua</a>
+          {% endif %}
+        {% elif editing %}
+          <div class="empty">Tidak ada baris {{ tables[rkey].name }} yang menunjuk ke sini, jadi baris ini aman dihapus.</div>
+        {% else %}
+          <div class="empty">Belum ada baris {{ tables[rkey].name }}.</div>
+        {% endif %}
+      </section>
+    {% endfor %}
+
+    {% if editing %}
+    <section class="panel fm-danger" id="hapus" aria-labelledby="fm-hapus">
+      <div class="panel-head">
+        <h2 id="fm-hapus">Hapus {{ cfg.name }}</h2>
+      </div>
+      {% if used_by %}
+        <p class="notice">Masih dipakai oleh {% for name, n in used_by %}{{ n }} baris {{ name }}{% if not loop.last %} dan {% endif %}{% endfor %}.</p>
+        <button class="btn danger" type="button" disabled>Hapus</button>
+      {% else %}
+        <p class="fm-warn">Tidak bisa dibatalkan.</p>
+        <form method="post" action="{{ url_for('delete_row', key=key, **pk_args(cfg, row)) }}"
+              data-confirm="Hapus {{ cfg.name }} {% for c in cfg.pk %}{{ row[c] }}{% if not loop.last %}-{% endif %}{% endfor %}? Tindakan ini tidak bisa dibatalkan."
+              onsubmit="return confirm(this.dataset.confirm)">
+          <button class="btn danger" type="submit">Hapus {{ cfg.name }}</button>
+        </form>
+      {% endif %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+</div>
+{% endblock %}

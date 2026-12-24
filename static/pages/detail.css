@@ -1,0 +1,117 @@
+/* Halaman /predict dan /unit/<id>/<tipe>, plus grafik posisi harga (_strip.html).
+   Semua selector memakai awalan dt- atau strip, jadi tidak menyentuh halaman lain. */
+
+/* ---------- Dipakai dua halaman ---------- */
+.dt-figure .big { font-size: clamp(34px, 1.5rem + 1.5vw, 52px); }
+.dt-none { color: var(--faint); }
+.dt-cap { margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--mute); }
+.dt-cap b { font-weight: 500; color: var(--ink); }
+.dt-title .pill { letter-spacing: 0; }
+.dt-chain { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.dt-chain span { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 12px; border-radius: var(--pill);
+  background: var(--white); box-shadow: var(--shadow); font-size: 13px; color: var(--mute); }
+
+/* ---------- /predict ---------- */
+.dt-predict { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap);
+  grid-template-areas: "form result" "insight similar"; }
+.dt-form { grid-area: form; display: flex; flex-direction: column; }
+.dt-form .form-grid { margin-bottom: 24px; }
+.dt-form .form-foot { margin-top: auto; }
+.dt-result { grid-area: result; display: flex; flex-direction: column; }
+.dt-result .dt-meters { margin-top: auto; }
+.dt-result .dt-figure, .dt-result .dt-cap, .dt-result .notice { margin-bottom: 22px; }
+.dt-result .notice { margin-top: -8px; }
+.dt-result .dt-figure + .dt-cap { margin-top: -10px; }
+.dt-similar { grid-area: similar; }
+.dt-list { margin: 0; padding: 0; list-style: none; }
+.dt-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dt-list li:first-child { padding-top: 0; border-top: 0; }
+.dt-list li:last-child { padding-bottom: 0; }
+.dt-list a { display: block; min-width: 0; font-weight: 500; }
+.dt-list .sub { display: block; font-size: 13px; font-weight: 400; color: var(--mute); }
+.dt-list-val { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Satu kartu gradasi */
+.dt-insight { grid-area: insight; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 240px; }
+.dt-insight p { max-width: 34ch; font-size: 16px; line-height: 22px; font-weight: 500; }
+.dt-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: auto 0 0; padding: 0; list-style: none; }
+.dt-stats li { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: var(--pill);
+  background: var(--white); color: var(--mute); font-size: 13px; white-space: nowrap; }
+.dt-stats b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- /unit ---------- */
+.dt-unit { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap);
+  grid-template-areas:
+    "price price price price price spec spec spec mat mat mat mat"
+    "peers peers peers peers peers peers peers peers photo photo photo photo"; }
+.dt-unit.no-photo { grid-template-areas:
+    "price price price price price spec spec spec mat mat mat mat"
+    "peers peers peers peers peers peers peers peers peers peers peers peers"; }
+.dt-price { grid-area: price; }
+.dt-spec { grid-area: spec; }
+.dt-mat { grid-area: mat; }
+.dt-peers { grid-area: peers; }
+.dt-photo { grid-area: photo; align-self: start; display: flex; flex-direction: column; padding: 8px; }
+.dt-photo img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: calc(var(--radius) - 8px); }
+.dt-photo figcaption { padding: 10px 10px 6px; font-size: 13px; color: var(--mute); }
+
+/* ---------- Grafik posisi harga: titik hitam = listing, belah ketupat biru = estimasi ---------- */
+.strip-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.strip-legend span { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: var(--pill);
+  background: var(--white); box-shadow: var(--shadow); font-size: 13px; }
+.strip-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.strip-dot.listing { background: var(--ink); }
+.strip-dot.estimate { background: var(--blue); border-radius: 2px; transform: rotate(45deg) scale(.9); }
+.strip { position: relative; --label: 240px; --value: 72px; }
+.strip-row, .strip-axis { display: grid; grid-template-columns: var(--label) minmax(0, 1fr) var(--value); column-gap: 16px; align-items: center; }
+.strip-axis { height: 26px; padding-bottom: 6px; font-size: 12px; color: var(--mute); }
+.strip-ticks { position: relative; height: 16px; }
+.strip-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.strip-ticks span:first-child { transform: none; }
+.strip-ticks span:last-child { transform: translateX(-100%); }
+.strip-head { text-align: right; }
+.strip-row { min-height: 32px; margin: 0 -8px; padding: 0 8px; border-radius: 10px; }
+.strip-row.current { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+.strip-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.strip-label .meta { color: var(--mute); }
+.strip-track { position: relative; height: 32px; }
+.strip-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.strip-gap { position: absolute; top: 13px; height: 6px; border-radius: 3px; background: var(--blue-soft); }
+.strip-track .strip-dot { position: absolute; top: 10px; width: 12px; height: 12px; transform: translateX(-6px); }
+.strip-track .strip-dot.estimate { transform: translateX(-6px) rotate(45deg) scale(.9); box-shadow: 0 0 0 2px var(--surface); }
+.strip-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (hover: hover) {
+  .strip-row:hover { background: rgba(11, 11, 12, .04); }
+  .strip-row.current:hover { background: var(--white); }
+  .strip-label:hover, .dt-list a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strip-row { transition: background-color .2s var(--ease); }
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1279px) {
+  .dt-unit { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "price photo" "spec mat" "peers peers"; }
+  .dt-unit.no-photo { grid-template-areas: "price price" "spec mat" "peers peers"; }
+  .dt-photo { align-self: stretch; }
+  .dt-photo img { flex: 1 1 200px; min-height: 0; aspect-ratio: auto; }
+}
+@media (max-width: 899px) {
+  .dt-predict { grid-template-columns: minmax(0, 1fr); grid-template-areas: "form" "result" "similar" "insight"; }
+}
+
+/* ---------- HP ---------- */
+@media (max-width: 719px) {
+  .dt-unit, .dt-unit.no-photo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "price" "spec" "mat" "peers" "photo"; }
+  .dt-unit.no-photo { grid-template-areas: "price" "spec" "mat" "peers"; }
+  .dt-photo img { flex: none; aspect-ratio: 16 / 10; }
+  .dt-list a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; }
+  .strip-row, .strip-axis { grid-template-columns: minmax(0, 1fr) auto; }
+  .strip-track, .strip-ticks { grid-column: 1 / -1; grid-row: 2; }
+  .strip-axis { height: auto; }
+  .strip-axis > span:first-child { display: none; }
+  .strip-ticks span:nth-child(even) { display: none; }
+  .strip-label { line-height: 44px; }
+  .strip-row { padding-bottom: 4px; }
+}

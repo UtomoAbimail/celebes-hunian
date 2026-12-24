@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Prediksi harga{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/detail.css') }}">{% endblock %}
+{% block content %}
+<div class="title-row">
+  <div>
+    <h1>Prediksi <span class="soft">harga rumah</span></h1>
+    {% if not meta %}<p class="sub">Model belum dilatih.</p>{% endif %}
+  </div>
+</div>
+
+{% if meta %}
+{% set f = form or {} %}
+{% set ape = meta.median_ape %}
+{% set ape_text = ('%.1f' | format(ape * 100)) | replace('.', ',') %}
+<nav class="tabs" aria-label="Contoh untuk dicoba">
+  {% for label, ex in examples %}
+    <a href="{{ url_for('predict', **ex) }}" {% if f.city == ex.city and f.building_area | string == ex.building_area | string %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<div class="dt-predict">
+  <form class="panel dt-form" method="post" aria-labelledby="form-title">
+    <div class="panel-head"><h2 id="form-title">Data rumah</h2></div>
+    <div class="form-grid">
+      <div class="field"><label for="land_area">Luas tanah (m²)</label>
+        <input id="land_area" name="land_area" type="number" min="10" max="2000" step="any" inputmode="decimal" required value="{{ f.land_area or 91 }}"></div>
+      <div class="field"><label for="building_area">Luas bangunan (m²)</label>
+        <input id="building_area" name="building_area" type="number" min="10" max="2000" step="any" inputmode="decimal" required value="{{ f.building_area or 36 }}"></div>
+      <div class="field"><label for="bedrooms">Kamar tidur</label>
+        <input id="bedrooms" name="bedrooms" type="number" min="1" max="10" inputmode="numeric" required value="{{ f.bedrooms or 2 }}"></div>
+      <div class="field"><label for="bathrooms">Kamar mandi</label>
+        <input id="bathrooms" name="bathrooms" type="number" min="1" max="10" inputmode="numeric" required value="{{ f.bathrooms or 1 }}"></div>
+      <div class="field"><label for="floors">Lantai</label>
+        <input id="floors" name="floors" type="number" min="1" max="5" inputmode="numeric" required value="{{ f.floors or 1 }}"></div>
+      <div class="field"><label for="subsidy">Status</label>
+        <select id="subsidy" name="subsidy">
+          {% for s in ('Subsidi', 'Komersil') %}<option {% if f.subsidy == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="province">Provinsi</label>
+        <select id="province" name="province" required>
+          {% for p in meta.categories.province %}<option {% if (f.province or 'SULAWESI TENGGARA') == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="city">Kota / kabupaten</label>
+        <input id="city" name="city" list="city-list" required value="{{ f.city or 'KOTA KENDARI' }}" aria-describedby="city-hint">
+        <datalist id="city-list">{% for c in meta.categories.city %}<option value="{{ c }}">{% endfor %}</datalist>
+        <p class="hint" id="city-hint">Ketik untuk mencari</p></div>
+    </div>
+    <div class="form-foot">
+      <button class="btn primary" type="submit">Hitung estimasi</button>
+    </div>
+  </form>
+
+  <section class="panel dt-result" aria-live="polite" aria-labelledby="result-title">
+    <div class="panel-head">
+      <h2 id="result-title">Estimasi harga</h2>
+      {% if result and f.subsidy in ('Subsidi', 'Komersil') %}<span class="pill {{ f.subsidy | lower }}">{{ f.subsidy }}</span>{% endif %}
+    </div>
+    {% if result %}
+      <div class="figure dt-figure">
+        <span class="big">{{ result | rp }}</span>
+        <span class="delta"><span class="sr-only">Galat median </span>±{{ ape_text }}%</span>
+      </div>
+      {% if city_known is sameas false %}<p class="notice">Kota “{{ f.city }}” tidak dikenal model.</p>{% endif %}
+      <div class="meters ruled dt-meters">
+        <div>
+          <div class="meter-row"><span class="lbl">Estimasi −{{ ape_text }}%</span><span class="val">{{ (result * (1 - ape)) | jt }}</span></div>
+          <div class="meter pink" style="--v: {{ '%.1f' | format((1 - ape) / (1 + ape) * 100) }}%" aria-hidden="true"><i></i></div>
+        </div>
+        <div>
+          <div class="meter-row"><span class="lbl">Estimasi</span><span class="val">{{ result | jt }}</span></div>
+          <div class="meter blue" style="--v: {{ '%.1f' | format(1 / (1 + ape) * 100) }}%" aria-hidden="true"><i></i></div>
+        </div>
+        <div>
+          <div class="meter-row"><span class="lbl">Estimasi +{{ ape_text }}%</span><span class="val">{{ (result * (1 + ape)) | jt }}</span></div>
+          <div class="meter" style="--v: 100%" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+      <p class="dt-cap">±{{ ape_text }}% adalah galat median data uji: sekitar separuh rumah meleset lebih dari ini. Rumah komersil lebih meleset (median sekitar 22%), subsidi sekitar 5%.</p>
+    {% else %}
+      <div class="figure dt-figure"><span class="big dt-none">—</span></div>
+      <p class="dt-cap">Isi data rumah, lalu tekan Hitung estimasi.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel dt-similar" aria-labelledby="similar-title">
+    <div class="panel-head">
+      <h2 id="similar-title">Unit serupa di database</h2>
+      {% if similar %}<span class="note">harga listing dibanding estimasi</span>{% endif %}
+    </div>
+    {% if similar %}
+      <ul class="dt-list">
+        {% for s in similar %}
+          {% set gap = (s.Price | float - result) / result %}
+          <li>
+            <a href="{{ url_for('unit_detail', housing_id=s.HousingID, type_code=s.TypeCode) }}">{{ s.HousingName }} · {{ s.TypeCode }}
+              <span class="sub">LB {{ s.BuildingArea | num }} m² · {{ s.CityName }}</span></a>
+            <span class="dt-list-val">{{ s.Price | jt }}
+              <span class="delta {{ 'up' if gap > 0 else 'down' }}"><span class="sr-only">dibanding estimasi </span>{{ gap | pct }}</span></span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% elif result %}
+      <p class="small muted">Belum ada unit {{ f.subsidy }} di database.</p>
+    {% else %}
+      <p class="small muted">Muncul setelah estimasi dihitung.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel insight dt-insight" aria-labelledby="model-title">
+    <h2 class="insight-tag" id="model-title">Akurasi model</h2>
+    <div class="big">±{{ ape_text }}%</div>
+    <p>Galat median model XGBoost. Kisaran estimasi memakai angka ini.</p>
+    <ul class="dt-stats">
+      <li>MAE <b>{{ meta.mae_rp | jt }}</b></li>
+      <li>R² (log) <b>{{ ('%.2f' | format(meta.r2_log)) | replace('.', ',') }}</b></li>
+      <li>Data uji <b>{{ '{:,}'.format(meta.rows_test).replace(',', '.') }}</b></li>
+    </ul>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

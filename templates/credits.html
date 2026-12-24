@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Kredit foto{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/form.css') }}">{% endblock %}
+{% block content %}
+<div class="title-row">
+  <div>
+    <p class="eyebrow">Sumber gambar</p>
+    <h1>Kredit <span class="soft">foto</span></h1>
+  </div>
+</div>
+{% if items %}
+<div class="kr-grid">
+  <section class="panel" aria-labelledby="kr-sum">
+    <div class="panel-head"><h2 id="kr-sum">Lisensi</h2></div>
+    <p class="figure"><span class="big">{{ items | length }}</span><span class="unit">foto</span></p>
+    <div class="meters">
+      {% for lic, group in items | groupby('license') %}
+        {% set n = group | length %}
+        <div>
+          <div class="meter-row"><span class="lbl">{{ lic }}</span><span class="val">{{ n }} foto</span></div>
+          <div class="meter {{ ['', 'blue', 'pink', 'dark'][loop.index0 % 4] }}" style="--v: {{ (n / items | length * 100) | round(1) }}%" aria-hidden="true"><i></i></div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% for i in items %}
+    <article class="panel kr-card">
+      <img class="kr-photo" src="{{ url_for('static', filename=i.file.split('static/', 1)[-1]) }}" width="{{ i.width or 96 }}" height="{{ i.height or 64 }}" alt="{{ i.title }}" loading="lazy">
+      <div class="kr-body">
+        <h2><a href="{{ i.page }}" rel="noopener">{{ i.title }}</a></h2>
+        <p class="kr-by">oleh {{ i.creator }}</p>
+        <dl class="kv">
+          <dt>Lisensi</dt><dd><a class="link-btn" href="{{ i.licenseUrl }}" rel="noopener">{{ i.license }}</a></dd>
+          <dt>Sumber</dt><dd><a class="link-btn" href="{{ i.page }}" rel="noopener">{{ i.via }}</a></dd>
+        </dl>
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">Belum ada foto yang dipakai.</div>
+{% endif %}
+{% endblock %}

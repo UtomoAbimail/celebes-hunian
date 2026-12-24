@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/list.css') }}">{% endblock %}
+{% block content %}
+{% set noun = 'unit' if key == 'unittype' else 'baris' %}
+{% set tones = ['', 'blue', 'pink'] %}
+<div class="list-page">
+<div class="title-row">
+  <div>
+    <p class="eyebrow">{{ 'Properti' if key in ('housing', 'unittype') else ('Pengembang' if key in ('association', 'developer') else 'Lokasi') }} · tabel</p>
+    <h1>{{ cfg.name }} <span class="soft">{{ rows | length }} {{ noun }}</span></h1>
+  </div>
+  <div class="actions">
+    {# ---------- Tab status (UnitType) ---------- #}
+    {% if key == 'unittype' %}
+      <nav class="tabs" aria-label="Status subsidi">
+        {% for value, label in [('', 'Semua'), ('Subsidi', 'Subsidi'), ('Komersil', 'Komersil')] %}
+          <a href="{{ url_for('list_rows', key=key, **filter_args(filters, subsidy=value)) }}"
+             {% if filters.subsidy == value %}aria-current="page"{% endif %}>{{ label }} <span class="count">{{ tab_counts.get(value, 0) }}</span></a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+    <a class="btn primary" href="{{ url_for('create_row', key=key) }}">Tambah {{ cfg.name }} <span aria-hidden="true">+</span></a>
+  </div>
+</div>
+
+{# ---------- Filter (UnitType dan Housing): satu baris kontrol pil ---------- #}
+{% if key in ('unittype', 'housing') %}
+<form class="list-filter" method="get" aria-label="Filter">
+  {% if filters.subsidy %}<input type="hidden" name="subsidy" value="{{ filters.subsidy }}">{% endif %}
+  {% if key == 'unittype' %}
+  <div class="field seg">
+    <label for="f-q">Nama perumahan</label>
+    <input id="f-q" name="q" type="search" value="{{ filters.q }}" placeholder="mis. Reskita">
+  </div>
+  {% endif %}
+  <div class="field seg">
+    <label for="f-province">Provinsi</label>
+    <select id="f-province" name="province">
+      <option value="">Semua provinsi</option>
+      {% for p in provinces %}
+        <option value="{{ p.ProvinceID }}" {% if filters.province == p.ProvinceID.strip() %}selected{% endif %}>{{ p.ProvinceName }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if key == 'unittype' %}
+  <div class="seg seg-range">
+    <div class="field seg-part">
+      <label for="f-min">Harga dari (Rp)</label>
+      <input id="f-min" name="min_price" type="number" min="0" step="1" value="{{ filters.min_price }}" placeholder="150000000">
+    </div>
+    <div class="field seg-part">
+      <label class="seg-mid" for="f-max">Sampai (Rp)</label>
+      <input id="f-max" name="max_price" type="number" min="0" step="1" value="{{ filters.max_price }}" placeholder="300000000">
+    </div>
+  </div>
+  {% endif %}
+  <button class="btn" type="submit">Terapkan</button>
+  <a class="link-btn" href="{{ url_for('list_rows', key=key) }}">Reset</a>
+</form>
+{% endif %}
+
+{% if filters.q %}
+  <p class="list-note">Hasil pencarian “{{ filters.q }}” · <a class="link-btn" href="{{ url_for('list_rows', key=key, **filter_args(filters, q='')) }}">Hapus pencarian</a></p>
+{% endif %}
+
+{% if not rows %}
+  <div class="empty">
+    <span>Tidak ada {{ noun }} yang cocok{% if key in ('unittype', 'housing') %} dengan filter ini{% endif %}.</span>
+    <a class="link-btn" href="{{ url_for('create_row', key=key) }}">Tambah {{ cfg.name }}</a>
+  </div>
+
+{# ---------- UnitType ---------- #}
+{% elif key == 'unittype' %}
+  {% set total = tab_counts.get('', 0) %}
+  {% set prices = rows | map(attribute='Price') | select | sort %}
+  {% set gaps = rows | map(attribute='Gap') | reject('none') | sort %}
+  {% set above = gaps | select('gt', 0) | list | length %}
+  <section class="list-stats" aria-label="Ringkasan unit">
+    <div class="panel">
+      <div class="panel-head"><h2>Status subsidi</h2><span class="note">semua status</span></div>
+      <p class="figure"><span class="big">{{ total }}</span> <span class="unit">unit</span></p>
+      <div class="stat-rows">
+        {% for value, tone in [('Subsidi', ''), ('Komersil', 'blue')] %}
+          {% set n = tab_counts.get(value, 0) %}
+          <div>
+            <div class="meter-row"><span class="lbl">{{ value }}</span><span class="val">{{ n }}</span></div>
+            <div class="meter {{ tone }}" style="--v: {{ '%.1f' | format(n / total * 100 if total else 0) }}%" aria-hidden="true"><i></i></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Harga listing</h2><span class="note">nilai tengah</span></div>
+      {% if prices %}
+        {% set mid = (prices[(prices | length - 1) // 2] + prices[prices | length // 2]) / 2 %}
+        <p class="figure"><span class="big">{{ mid | jt }}</span>
+          {% if gaps %}
+            {% set mid_gap = (gaps[(gaps | length - 1) // 2] + gaps[gaps | length // 2]) / 2 %}
+            <span class="delta {{ 'up' if mid_gap > 0 else ('down' if mid_gap < 0 else '') }}">{{ mid_gap | pct }} <span class="muted">vs estimasi</span></span>
+          {% endif %}
+        </p>
+        <dl class="kv stat-rows">
+          <dt>Terendah</dt><dd>{{ prices[0] | jt }}</dd>
+          <dt>Tertinggi</dt><dd>{{ prices[-1] | jt }}</dd>
+          <dt>Unit berharga</dt><dd>{{ prices | length }} dari {{ rows | length }}</dd>
+        </dl>
+      {% else %}
+        <p class="muted">Belum ada harga pada unit yang tampil.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel insight list-insight">
+      <div class="panel-head"><h2>Estimasi model</h2></div>
+      {% if gaps %}
+        <p class="figure"><span class="big">{{ (above / (gaps | length) * 100) | round | int }}%</span></p>
+        <p class="insight-lead">{{ above }} dari {{ gaps | length }} unit dijual di atas estimasi model.</p>
+        <div class="insight-bar insight-meter" style="--v: {{ '%.1f' | format(above / (gaps | length) * 100) }}%" aria-hidden="true"><i></i></div>
+        <p class="small">{{ gaps | length - above }} unit sama atau di bawah estimasi. Paling jauh di atas estimasi {{ gaps[-1] | pct }}, paling jauh di bawah {{ gaps[0] | pct }}.</p>
+      {% else %}
+        <p class="insight-lead">Belum ada unit yang bisa dihitung estimasinya.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="table-wrap">
+    <table class="responsive">
+      <thead><tr>
+        <th>Unit</th><th>Status</th><th class="num">Tanah / bangunan</th><th class="num">KT · KM · lantai</th>
+        <th class="num">Harga listing</th><th class="num">Estimasi model</th><th class="num">Selisih</th><th><span class="sr-only">Aksi</span></th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="ident"><a href="{{ url_for('unit_detail', housing_id=r.HousingID, type_code=r.TypeCode) }}">{{ r.HousingName }} · tipe {{ r.TypeCode }}</a>
+            <span class="sub">{{ r.CityName }} · <span class="id">{{ r.HousingID }}-{{ r.TypeCode }}</span></span></td>
+          <td class="extra" data-label="Status:"><span class="pill {{ (r.SubsidyStatus or '') | lower }}">{{ r.SubsidyStatus or '—' }}</span></td>
+          <td class="num extra" data-label="Tanah / bangunan:">{{ r.LandArea | num }} / {{ r.BuildingArea | num }} m²</td>
+          <td class="num extra" data-label="KT · KM · lantai:">{{ r.Bedrooms if r.Bedrooms is not none else '—' }} · {{ r.Bathrooms if r.Bathrooms is not none else '—' }} · {{ r.Floors if r.Floors is not none else '—' }}</td>
+          <td class="num key">{{ r.Price | jt if r.Price else '—' }}</td>
+          <td class="num extra" data-label="Estimasi model:">{{ r.Estimate | jt if r.Estimate else '—' }}</td>
+          <td class="num extra" data-label="Selisih:">{% if r.Gap is not none %}<span class="gap-tag {{ 'up' if r.Gap > 0 else ('down' if r.Gap < 0 else '') }}">{{ r.Gap | pct }}</span>{% else %}—{% endif %}</td>
+          <td class="row-actions">
+            <a class="link-btn" href="{{ url_for('edit_row', key=key, **pk_args(cfg, r)) }}">Ubah</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{# ---------- Tabel lain ---------- #}
+{% else %}
+  {% if key == 'housing' %}
+  {% set units = rows | map(attribute='TotalUnits') | reject('none') | list %}
+  <section class="list-stats" aria-label="Ringkasan perumahan">
+    <div class="panel">
+      <div class="panel-head"><h2>Jenis properti</h2><span class="note">mengikuti filter</span></div>
+      <p class="figure"><span class="big">{{ rows | length }}</span> <span class="unit">perumahan</span></p>
+      <div class="stat-rows">
+        {% for g in rows | groupby('PropertyTypeLabel') %}
+          <div>
+            <div class="meter-row"><span class="lbl">{{ g.grouper }}</span><span class="val">{{ g.list | length }}</span></div>
+            <div class="meter {{ tones[loop.index0 % 3] }}" style="--v: {{ '%.1f' | format(g.list | length / (rows | length) * 100) }}%" aria-hidden="true"><i></i></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Total unit</h2><span class="note">kolom TotalUnits</span></div>
+      {% if units %}
+        <p class="figure"><span class="big">{{ units | sum | dots }}</span> <span class="unit">unit</span></p>
+        <dl class="kv stat-rows">
+          <dt>Rata-rata per perumahan</dt><dd>{{ (units | sum / (units | length)) | round | int | dots }}</dd>
+          <dt>Terbanyak</dt><dd>{{ units | max | dots }}</dd>
+          <dt>Perumahan dengan data</dt><dd>{{ units | length }} dari {{ rows | length }}</dd>
+        </dl>
+      {% else %}
+        <p class="muted">Belum ada data total unit.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Per provinsi</h2><span class="note">jumlah perumahan</span></div>
+      <div class="stat-rows flush">
+        {% for g in rows | groupby('ProvinceName') %}
+          <div>
+            <div class="meter-row"><span class="lbl">{{ g.grouper }}</span><span class="val">{{ g.list | length }}</span></div>
+            <div class="meter {{ tones[loop.index0 % 3] }}" style="--v: {{ '%.1f' | format(g.list | length / (rows | length) * 100) }}%" aria-hidden="true"><i></i></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="{{ 'with-rail' if breakdown else '' }}">
+  <div>
+  <div class="table-wrap">
+    <table class="responsive id-first">
+      <thead><tr>
+        {% for col, label, kind in cfg.fields %}<th {% if kind in ('int', 'decimal') %}class="num"{% endif %}>{{ label }}</th>{% endfor %}
+        {% if key == 'housing' %}<th>Provinsi</th>{% endif %}
+        <th><span class="sr-only">Aksi</span></th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          {% for col, label, kind in cfg.fields %}
+            {% if loop.first %}
+              <td class="ident id">{{ r[col] }}</td>
+            {% elif loop.index == 2 %}
+              <td class="key name">{{ r[col] if r[col] is not none else '—' }}</td>
+            {% elif col in opts %}
+              <td class="extra" data-label="{{ label }}:">{{ dict(opts[col]).get(r[col], '?') }} <span class="id">{{ r[col] }}</span></td>
+            {% elif kind in ('int', 'decimal') %}
+              <td class="num extra" data-label="{{ label }}:">{% if r[col] is not none %}{{ r[col] }}{% else %}<span class="dash">—</span>{% endif %}</td>
+            {% else %}
+              <td class="extra" data-label="{{ label }}:">{{ r[col] if r[col] is not none else '—' }}</td>
+            {% endif %}
+          {% endfor %}
+          {% if key == 'housing' %}<td class="extra" data-label="Provinsi:">{{ r.ProvinceName }}</td>{% endif %}
+          <td class="row-actions">
+            <a class="link-btn" href="{{ url_for('edit_row', key=key, **pk_args(cfg, r)) }}">Ubah</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  </div>
+
+  {% if breakdown %}
+  <aside class="panel list-rail" aria-labelledby="bd-title">
+    <div class="panel-head"><h2 id="bd-title">{{ breakdown.title }}</h2><span class="note">{{ breakdown.rows | length }} kelompok</span></div>
+    <p class="figure"><span class="big">{{ breakdown.total }}</span> <span class="unit">total</span></p>
+    <div class="stat-rows">
+      {% for b in breakdown.rows %}
+        <div>
+          <div class="meter-row"><span class="lbl">{{ b.label }}</span><span class="val">{{ b.n }}{% if breakdown.total %} <span class="share">{{ (b.n / breakdown.total * 100) | round | int }}%</span>{% endif %}</span></div>
+          <div class="meter {{ tones[loop.index0 % 3] }}" style="--v: {{ '%.1f' | format(b.n / breakdown.total * 100 if breakdown.total else 0) }}%" aria-hidden="true"><i></i></div>
+        </div>
+      {% endfor %}
+    </div>
+  </aside>
+  {% endif %}
+  </div>
+{% endif %}
+</div>
+{% endblock %}

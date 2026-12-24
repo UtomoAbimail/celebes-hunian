@@ -1,0 +1,38 @@
+{# Grafik posisi harga: tiap unit satu baris, titik hitam = harga listing, belah ketupat biru = estimasi XGBoost.
+   Garis biru muda di antara keduanya = selisihnya. Sumbu dihitung dari data (price_axis di app.py).
+   Gayanya ada di static/pages/detail.css. #}
+{% macro price_strip(units, current=none) %}
+{% set axis = price_axis(units) %}
+{# role="group", bukan "img": role img menyembunyikan link nama unit di dalamnya dari pembaca layar #}
+<div class="strip" role="group" aria-label="Harga listing dibanding estimasi model untuk {{ units | length }} unit">
+  <div class="strip-axis">
+    <span></span>
+    <div class="strip-ticks">{% for t in axis.ticks %}<span style="left:{{ axis_x(axis, t) }}%">{{ t | jt }}</span>{% endfor %}</div>
+    <span class="strip-head">Selisih</span>
+  </div>
+  {% for u in units %}
+    {% set is_current = current and u.HousingID == current.HousingID and u.TypeCode == current.TypeCode %}
+    <div class="strip-row{% if is_current %} current{% endif %}">
+      <a class="strip-label" href="{{ url_for('unit_detail', housing_id=u.HousingID, type_code=u.TypeCode) }}"
+         {% if is_current %}aria-current="page"{% endif %}
+         title="{{ u.HousingName }} tipe {{ u.TypeCode }}: listing {{ u.Price | jt }}, estimasi {{ u.Estimate | jt }}">
+        {{ u.HousingName }} <span class="meta">· {{ u.TypeCode }}</span></a>
+      <div class="strip-track" aria-hidden="true">
+        {% for t in axis.ticks %}<span class="strip-grid" style="left:{{ axis_x(axis, t) }}%"></span>{% endfor %}
+        {% if u.Estimate and u.Price %}
+          {% set a, b = axis_x(axis, u.Price), axis_x(axis, u.Estimate) %}
+          <span class="strip-gap" style="left:{{ [a, b] | min }}%;width:{{ ([a, b] | max) - ([a, b] | min) }}%"></span>
+        {% endif %}
+        {% if u.Price %}<span class="strip-dot listing" style="left:{{ axis_x(axis, u.Price) }}%"></span>{% endif %}
+        {# estimasi digambar terakhir supaya warna datanya tetap terlihat saat titiknya berdekatan #}
+        {% if u.Estimate and u.Price %}<span class="strip-dot estimate" style="left:{{ axis_x(axis, u.Estimate) }}%"></span>{% endif %}
+      </div>
+      <span class="strip-value"><span class="sr-only">Listing {{ u.Price | jt }}, estimasi {{ u.Estimate | jt }}, selisih </span>{% if u.Gap is not none %}{{ u.Gap | pct }}{% else %}<span class="dash">—</span>{% endif %}</span>
+    </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro legend() %}
+<div class="strip-legend"><span><i class="strip-dot listing"></i>Harga listing</span><span><i class="strip-dot estimate"></i>Estimasi XGBoost</span></div>
+{% endmacro %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/home.css') }}">{% endblock %}
+{% block content %}
+{# Ringkasan bergaya dashboard: kartu bento berisi jumlah baris 8 tabel, fakta model, satu kartu sorotan, dan foto rumah. #}
+{% set groups = [
+  ('Wilayah', '', ['province', 'city', 'district', 'village']),
+  ('Asosiasi dan developer', 'blue', ['association', 'developer']),
+  ('Perumahan dan unit', 'pink', ['housing', 'unittype'])
+] %}
+{% set total = counts.values() | sum %}
+{% set largest = [counts.values() | max, 1] | max %}
+{% set top = namespace(key='province') %}
+{% for key, n in counts.items() %}{% if n > counts[top.key] %}{% set top.key = key %}{% endif %}{% endfor %}
+{% set top_share = (counts[top.key] * 100 / total) if total else 0 %}
+
+<div class="ov">
+  <div class="title-row">
+    <div>
+      <h1>Ringkasan</h1>
+      <p class="sub">Katalog dan prediksi harga rumah. Sheet Excel lama dinormalisasi dari UNF sampai 3NF menjadi <b>8 tabel</b>.</p>
+    </div>
+    <div class="actions">
+      <a class="btn white" href="{{ url_for('list_rows', key='unittype') }}">Lihat semua unit</a>
+      <a class="btn white" href="{{ url_for('predict') }}">Prediksi harga</a>
+      <a class="btn primary" href="{{ url_for('index') }}">Buka CRUD <span aria-hidden="true">+</span></a>
+    </div>
+  </div>
+
+  <div class="ov-grid">
+    <section class="panel ov-tables" aria-labelledby="ov-tables-title">
+      <div class="panel-head">
+        <h2 id="ov-tables-title">Tabel</h2>
+        <a class="icon-btn" href="{{ url_for('index') }}" aria-label="Buka CRUD"><span aria-hidden="true">↗</span></a>
+      </div>
+      <ul class="ov-list">
+        {% for label, color, keys in groups %}{% for key in keys %}
+          <li>
+            <a class="ov-row" href="{{ url_for('list_rows', key=key) }}">
+              <span class="meter-row"><span class="lbl">{{ tables[key].name }}</span><span class="val">{{ counts[key] | dots }} <span class="ov-unit">baris</span></span></span>
+              <span class="meter {{ color }}" style="--v: {{ '%.1f' | format(counts[key] * 100 / largest) }}%" aria-hidden="true"><i></i></span>
+            </a>
+          </li>
+        {% endfor %}{% endfor %}
+      </ul>
+      <p class="ov-note">Panjang bar = jumlah baris dibanding tabel terbesar ({{ tables[top.key].name }}).</p>
+    </section>
+
+    <section class="panel ov-total" aria-labelledby="ov-total-title">
+      <div class="panel-head">
+        <h2 id="ov-total-title">Total baris</h2>
+        <a class="icon-btn" href="{{ url_for('list_rows', key=top.key) }}" aria-label="Buka tabel {{ tables[top.key].name }}"><span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="figure ov-figure"><span class="big">{{ total | dots }}</span> <span class="delta">8 tabel</span></p>
+      {% for label, color, keys in groups %}
+        {% set ns = namespace(n=0) %}
+        {% for key in keys %}{% set ns.n = ns.n + counts[key] %}{% endfor %}
+        <div class="ov-part">
+          <div class="meter-row"><span class="lbl">{{ label }}</span><span class="val">{{ ns.n | dots }}</span></div>
+          <div class="meter {{ color }}" style="--v: {{ '%.1f' | format(ns.n * 100 / total if total else 0) }}%" aria-hidden="true"><i></i></div>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="panel ov-model" aria-labelledby="ov-model-title">
+      <div class="panel-head">
+        <h2 id="ov-model-title">Model prediksi</h2>
+        <a class="icon-btn" href="{{ url_for('predict') }}" aria-label="Coba prediksi harga"><span aria-hidden="true">↗</span></a>
+      </div>
+      {% if meta %}
+        <p class="figure ov-figure"><span class="big ov-big-sm">{{ meta.mae_rp | jt }}</span> <span class="delta">MAE</span></p>
+        <div class="ov-part">
+          <div class="meter-row"><span class="lbl">R² (rupiah)</span><span class="val">{{ ('%.2f' | format(meta.r2_rupiah)) | replace('.', ',') }}</span></div>
+          <div class="meter blue" style="--v: {{ '%.1f' | format(meta.r2_rupiah * 100) }}%" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="ov-part">
+          <div class="meter-row"><span class="lbl">R² (log)</span><span class="val">{{ ('%.2f' | format(meta.r2_log)) | replace('.', ',') }}</span></div>
+          <div class="meter" style="--v: {{ '%.1f' | format(meta.r2_log * 100) }}%" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="ov-part">
+          <div class="meter-row"><span class="lbl">Data uji</span><span class="val">{{ meta.rows_test | dots }}</span></div>
+          <div class="meter pink" style="--v: {{ '%.1f' | format(meta.rows_test * 100 / meta.rows_clean) }}%" aria-hidden="true"><i></i></div>
+        </div>
+        <p class="ov-note">XGBoost, dilatih dari {{ meta.rows_train | dots }} listing perumahan se-Indonesia yang sudah dibersihkan.</p>
+      {% else %}
+        <p class="ov-note">XGBoost. Isi luas, kamar, lantai, status subsidi, dan kota, lalu lihat estimasinya.</p>
+      {% endif %}
+    </section>
+
+    <div class="ov-minis">
+      <section class="panel ov-mini" aria-labelledby="ov-housing-title">
+        <div class="panel-head">
+          <h2 id="ov-housing-title">Perumahan</h2>
+          <a class="icon-btn" href="{{ url_for('list_rows', key='housing') }}" aria-label="Buka tabel {{ tables.housing.name }}"><span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="ov-mini-row">
+          <span class="big ov-big-sm">{{ counts.housing | dots }}</span>
+          <p class="ov-side"><span>Tipe unit</span><b>{{ counts.unittype | dots }}</b></p>
+        </div>
+      </section>
+      <section class="panel ov-mini" aria-labelledby="ov-dev-title">
+        <div class="panel-head">
+          <h2 id="ov-dev-title">Developer</h2>
+          <a class="icon-btn" href="{{ url_for('list_rows', key='developer') }}" aria-label="Buka tabel {{ tables.developer.name }}"><span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="ov-mini-row">
+          <span class="big ov-big-sm">{{ counts.developer | dots }}</span>
+          <p class="ov-side"><span>Asosiasi</span><b>{{ counts.association | dots }}</b></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel insight ov-insight" aria-labelledby="ov-insight-title">
+      <p class="insight-tag">Sorotan</p>
+      <div class="ov-insight-body">
+        <p class="big">{{ '%.0f' | format(top_share) }}%</p>
+        <h2 id="ov-insight-title">baris database ada di tabel {{ tables[top.key].name }}.</h2>
+        <p class="ov-insight-text">{{ counts[top.key] | dots }} dari {{ total | dots }} baris.{% if counts.housing %}
+          Rata-rata {{ ('%.1f' | format(counts.unittype / counts.housing)) | replace('.', ',') }} tipe unit untuk tiap perumahan.{% endif %}</p>
+        <div class="insight-bar ov-bar" style="--v: {{ '%.1f' | format(top_share) }}%" aria-hidden="true"><i></i></div>
+      </div>
+    </section>
+
+    <section class="panel ov-photos" aria-labelledby="ov-photos-title">
+      <div class="panel-head">
+        <h2 id="ov-photos-title">Rumah Indonesia</h2>
+        <p class="note">Foto: Wikimedia Commons · <a class="link-btn" href="{{ url_for('credits') }}">Kredit &amp; lisensi</a></p>
+      </div>
+      <div class="ov-photo-grid">
+        {% for file, name, place in photos %}
+          <figure class="ov-photo">
+            <img src="{{ url_for('static', filename='img/landing/' ~ file) }}" alt="{{ name }}, {{ place }}" width="360" height="270" loading="lazy">
+            <figcaption><b>{{ name }}</b><span>{{ place }}</span></figcaption>
+          </figure>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

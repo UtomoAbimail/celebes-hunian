@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Perubahan{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/crud.css') }}">{% endblock %}
+{% block content %}
+<div class="title-row">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('index') }}">CRUD</a> · riwayat sesi ini</p>
+    <h1>Perubahan <span class="soft">{{ changes | length }} operasi</span></h1>
+  </div>
+  <div class="actions"><a class="btn white" href="{{ url_for('index') }}">Kembali ke CRUD</a></div>
+</div>
+
+{% if not changes %}
+  <div class="empty">
+    <span>Belum ada perubahan. Coba salah satu contoh C / U / D di halaman CRUD.</span>
+    <a class="link-btn" href="{{ url_for('index') }}">Ke halaman CRUD</a>
+  </div>
+{% else %}
+<div class="with-rail cr-log">
+  <section class="panel cr-summary" aria-label="Ringkasan sesi">
+    <div class="panel-head"><h2>Sesi ini</h2><span class="note">terakhir {{ changes[0].time }}</span></div>
+    <p class="cr-count"><span class="big">{{ changes | length }}</span> operasi</p>
+    <div class="meters">
+      {% for op, colour in [('INSERT', ''), ('UPDATE', 'blue'), ('DELETE', 'pink')] %}
+        {% set n = changes | selectattr('op', 'equalto', op) | list | length %}
+        <div>
+          <div class="meter-row"><span class="lbl">{{ op }}</span><span class="val">{{ n }}</span></div>
+          <div class="meter {{ colour }}" style="--v: {{ '%.1f' | format(n / (changes | length) * 100) }}%" aria-hidden="true"><i></i></div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="stack cr-changes">
+  {% for c in changes %}
+    <article class="panel cr-change {{ c.op | lower }}">
+      <header class="cr-change-head">
+        <span class="pill code cr-badge">{{ c.op }}</span>
+        <h2>{{ c.table }} <span class="id">{{ c.pk }}</span></h2>
+        <span class="cr-time">{{ c.time }}{% if loop.first %} · terbaru{% endif %}</span>
+        {% if c.op != 'DELETE' %}
+          <a class="link-btn" href="{{ url_for('list_rows', key=c.key) }}">Lihat di tabel {{ c.table }}</a>
+        {% endif %}
+      </header>
+      <pre class="sql"><code>{{ c.sql }};</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kolom</th><th>Sebelum</th><th>Sesudah</th></tr></thead>
+          <tbody>
+          {% for col in c.cols %}
+            {% set b = c.before[col] if c.before else none %}
+            {% set a = c.after[col] if c.after else none %}
+            {% set changed = (b | string) != (a | string) %}
+            <tr class="{{ 'changed' if changed }}">
+              <td class="id">{{ col }}</td>
+              <td>{% if c.before %}{{ b if b is not none and b != '' else '—' }}{% else %}<span class="muted">(belum ada)</span>{% endif %}</td>
+              <td>{% if c.after %}{{ a if a is not none and a != '' else '—' }}{% else %}<span class="muted">(dihapus)</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

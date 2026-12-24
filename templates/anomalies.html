@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Anomali{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='pages/crud.css') }}">{% endblock %}
+{% block content %}
+<div class="title-row">
+  <div>
+    <p class="eyebrow"><a href="{{ url_for('index') }}">CRUD</a> · kenapa dinormalisasi</p>
+    <h1>Anomali <span class="soft">tabel datar vs 3NF</span></h1>
+    <p class="sub">Tabel datar = semua kolom dalam satu tabel ({{ flat_count }} baris), seperti sheet Excel awal.
+      Contoh di bawah dihitung dari data database saat ini. Halaman ini hanya simulasi, database tidak diubah.</p>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Jenis anomali">
+  {% for value, label in kinds %}
+    <a href="{{ url_for('anomalies', jenis=value) }}" {% if kind == value %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% macro flat_table(rows, hl_col=none, gone=false) %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>{% for col, label in cols %}<th class="{{ 'num' if col == 'Price' }}">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr class="{{ 'gone' if gone }}">
+          {% for col, _ in cols %}
+            {% set v = r.get(col) %}
+            {% if v is none %}<td class="null">NULL</td>
+            {% elif col == 'Price' %}<td class="num">{{ v | jt }}</td>
+            {% else %}<td class="{{ 'hl' if col == hl_col }}{{ ' id' if col in ('HousingID', 'TypeCode') }}">{{ v }}</td>{% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+<div class="an-grid">
+{% if kind == 'update' %}
+  {% if rows %}
+  <section class="panel">
+    <div class="panel-head"><h2>Sebelum: tabel datar</h2></div>
+    <p class="an-lead">Nama developer <b>{{ old }}</b> ditulis di <b>{{ rows | length }} baris</b>. Misalnya namanya berubah,
+      tapi yang diubah hanya baris pertama:</p>
+    {{ flat_table(rows, hl_col='DeveloperName') }}
+    <div class="an-verdict bad"><span class="an-tag">UPDATE ANOMALY</span>
+      <span>Satu developer ({{ dev_id }}) sekarang punya dua nama berbeda. Database tidak tahu mana yang benar.
+        Supaya konsisten, semua {{ rows | length }} baris harus diubah.</span></div>
+  </section>
+  <section class="panel an-after has-stat">
+    <div class="panel-head"><h2>Sesudah: 3NF</h2>
+      <a class="btn an-head-btn" href="{{ url_for('edit_row', key='developer', DeveloperID=dev_id) }}">Coba ubah di tabel Developer</a></div>
+    <p class="an-lead">Nama developer hanya disimpan <b>sekali</b> di tabel Developer. Housing cukup menyimpan DeveloperID.</p>
+    <pre class="sql"><code>UPDATE Developer SET DeveloperName = '{{ new }}' WHERE DeveloperID = '{{ dev_id }}';</code></pre>
+    <div class="an-verdict good"><span class="an-tag">AMAN</span>
+      <span>Cukup 1 baris yang diubah. Semua perumahan milik {{ dev_id }} otomatis ikut memakai nama baru.</span></div>
+  </section>
+  <section class="panel an-stat">
+    <div class="panel-head"><h2>Baris yang harus diubah</h2></div>
+    <p class="figure"><span class="big">{{ rows | length }}</span><span class="delta">3NF: 1</span></p>
+    <p class="an-figure-note">baris di tabel datar untuk satu nama developer</p>
+    <div class="meters">
+      <div><div class="meter-row"><span class="lbl">Tabel datar</span><span class="val">{{ rows | length }} baris</span></div>
+        <div class="meter pink" style="--v: 100%" aria-hidden="true"><i></i></div></div>
+      <div><div class="meter-row"><span class="lbl">3NF</span><span class="val">1 baris</span></div>
+        <div class="meter" style="--v: {{ '%.1f' | format(100 / (rows | length)) }}%" aria-hidden="true"><i></i></div></div>
+    </div>
+  </section>
+  {% else %}<div class="empty"><span>Tabel UnitType kosong, jadi belum ada contoh.</span></div>{% endif %}
+
+{% elif kind == 'insert' %}
+  {% set new_row = dict(HousingID=none, TypeCode=none, HousingName=none, DeveloperName=demo.DeveloperName,
+                        AssociationCode=assoc, VillageName=none, DistrictName=none, CityName=none, ProvinceName=none, Price=none) %}
+  {% set ns = namespace(nulls=0, pk=0) %}
+  {% for col, _ in cols %}{% if new_row.get(col) is none %}{% set ns.nulls = ns.nulls + 1 %}
+    {% if col in ('HousingID', 'TypeCode') %}{% set ns.pk = ns.pk + 1 %}{% endif %}{% endif %}{% endfor %}
+  <section class="panel">
+    <div class="panel-head"><h2>Sebelum: tabel datar</h2></div>
+    <p class="an-lead">Ada developer baru, <b>{{ demo.DeveloperName }}</b> ({{ assoc }}), yang <b>belum punya perumahan</b>.
+      Di tabel datar, primary key-nya HousingID + TypeCode, jadi barisnya akan seperti ini:</p>
+    {{ flat_table([new_row]) }}
+    <div class="an-verdict bad"><span class="an-tag">INSERT ANOMALY</span>
+      <span>Primary key tidak boleh NULL, jadi baris ini ditolak. Developer baru tidak bisa dicatat sebelum punya perumahan dan tipe unit.</span></div>
+  </section>
+  <section class="panel an-after has-stat">
+    <div class="panel-head"><h2>Sesudah: 3NF</h2>
+      <a class="btn primary an-head-btn" href="{{ url_for('create_row', key='developer', **demo) }}">Coba INSERT ini</a></div>
+    <p class="an-lead">Developer punya tabel sendiri dengan primary key <b>DeveloperID</b>, jadi bisa ditambah kapan saja.</p>
+    <pre class="sql"><code>INSERT INTO Developer VALUES ('{{ demo.DeveloperID }}', '{{ demo.DeveloperName }}', '{{ demo.AssociationID }}');</code></pre>
+    <div class="an-verdict good"><span class="an-tag">AMAN</span>
+      <span>Baris masuk tanpa perlu data perumahan.{% if exists %} (Saat ini {{ demo.DeveloperID }} sudah ada di database. Hapus dulu lewat CRUD kalau mau mencoba lagi.){% endif %}</span></div>
+  </section>
+  <section class="panel an-stat">
+    <div class="panel-head"><h2>Kolom yang terpaksa NULL</h2></div>
+    <p class="figure"><span class="big">{{ ns.nulls }}</span><span class="delta">3NF: 0</span></p>
+    <p class="an-figure-note">dari {{ cols | length }} kolom tabel datar</p>
+    <div class="meters">
+      <div><div class="meter-row"><span class="lbl">Kolom NULL</span><span class="val">{{ ns.nulls }} dari {{ cols | length }}</span></div>
+        <div class="meter pink" style="--v: {{ '%.1f' | format(ns.nulls / (cols | length) * 100) }}%" aria-hidden="true"><i></i></div></div>
+      <div><div class="meter-row"><span class="lbl">Kolom primary key NULL</span><span class="val">{{ ns.pk }} dari 2</span></div>
+        <div class="meter pink" style="--v: {{ '%.1f' | format(ns.pk / 2 * 100) }}%" aria-hidden="true"><i></i></div></div>
+    </div>
+  </section>
+
+{% elif kind == 'delete' %}
+  {% if rows %}
+  <section class="panel">
+    <div class="panel-head"><h2>Sebelum: tabel datar</h2></div>
+    <p class="an-lead">Semua tipe unit perumahan <b>{{ rows[0].HousingName }}</b> ({{ hid }}) dihapus, misalnya karena sudah terjual habis:</p>
+    {{ flat_table(rows, gone=true) }}
+    <div class="an-verdict bad"><span class="an-tag">DELETE ANOMALY</span>
+      <span>{% if lost %}Data lain yang tidak ingin dihapus ikut hilang, karena hanya tercatat di baris-baris ini:{% else %}Untuk perumahan ini tidak ada data lain yang ikut hilang.{% endif %}</span></div>
+    {% if lost %}<div class="an-lost">{% for label, name, _ in lost %}<span>{{ label }}: <b>{{ name }}</b></span>{% endfor %}</div>{% endif %}
+  </section>
+  <section class="panel an-after has-stat">
+    <div class="panel-head"><h2>Sesudah: 3NF</h2></div>
+    <p class="an-lead">Yang dihapus hanya baris di tabel UnitType. Perumahan, developer, asosiasi, dan lokasi tetap ada di tabelnya masing-masing.</p>
+    <pre class="sql"><code>DELETE FROM UnitType WHERE HousingID = '{{ hid }}';</code></pre>
+    <div class="an-verdict good"><span class="an-tag">AMAN</span><span>Data berikut tetap tersimpan:</span></div>
+    {% if lost %}<div class="an-lost">{% for label, name, key in lost %}<a href="{{ url_for('list_rows', key=key) }}">{{ label }}: <b>{{ name }}</b> <span aria-hidden="true">↗</span></a>{% endfor %}</div>{% endif %}
+  </section>
+  <section class="panel an-stat">
+    <div class="panel-head"><h2>Data lain yang ikut hilang</h2></div>
+    <p class="figure"><span class="big">{{ lost | length }}</span><span class="delta">3NF: 0</span></p>
+    <p class="an-figure-note">data di luar tipe unit, hanya tercatat di baris yang dihapus</p>
+    <div class="meters">
+      <div><div class="meter-row"><span class="lbl">Baris dihapus</span><span class="val">{{ rows | length }} dari {{ flat_count }}</span></div>
+        <div class="meter pink" style="--v: {{ '%.1f' | format((rows | length) / flat_count * 100) }}%" aria-hidden="true"><i></i></div></div>
+    </div>
+  </section>
+  {% else %}<div class="empty"><span>Tabel UnitType kosong, jadi belum ada contoh.</span></div>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

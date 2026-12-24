@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+{% block content %}
+<section class="auth panel">
+  <p class="eyebrow">Celebes Hunian</p>
+  <h1>Masuk</h1>
+  <p class="auth-lead">Web ini hanya untuk pengguna terdaftar.</p>
+  <form method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ username }}" maxlength="20" autocomplete="username" autocapitalize="none" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+    </div>
+    <button class="btn primary" type="submit">Masuk</button>
+  </form>
+  <p class="auth-alt">Belum punya akun? <a class="link-btn" href="{{ url_for('register') }}">Daftar</a></p>
+</section>
+{% endblock %}
